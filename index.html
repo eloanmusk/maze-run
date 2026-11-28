@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MAZE RUN: The Daily 3D Maze</title>
+    <meta
+      name="description"
+      content="One maze. Everyone. Every day. A third-person 3D maze race in your browser: see the exit, find the way, beat the world's fastest time."
+    />
+    <meta name="theme-color" content="#1c1a17" />
+    <meta property="og:title" content="MAZE RUN: The Daily 3D Maze" />
+    <meta property="og:description" content="One maze. Everyone. Every day." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="./assets/index-COU-7Ssl.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-DVBXau3M.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DrwoCYth.css">
+  </head>
+  <body>
+    <main class="app">
+      <canvas id="scene" class="scene" aria-label="3D maze view"></canvas>
+
+      <!-- HUD -->
+      <div id="hud" class="hud" hidden>
+        <button id="hud-pause" class="hud-btn" type="button" aria-label="Pause (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1" />
+            <rect x="14" y="5" width="4" height="14" rx="1" />
+          </svg>
+        </button>
+
+        <div class="hud-clock" aria-live="off">
+          <span id="hud-mode" class="hud-clock__mode">Daily</span>
+          <span id="hud-time" class="hud-clock__time">0:00.00</span>
+        </div>
+
+        <div id="hud-compass" class="compass" title="Approximate direction to the exit">
+          <div class="compass__dial"><div id="hud-compass-needle" class="compass__needle"></div></div>
+          <span class="compass__label">Exit</span>
+        </div>
+
+        <div id="hud-stamina" class="stamina is-full" aria-hidden="true">
+          <div id="hud-stamina-fill" class="stamina__fill"></div>
+        </div>
+
+        <p id="hud-hint" class="hud-hint" hidden></p>
+
+        <div id="hud-toast" class="toast" hidden>
+          <span id="hud-toast-swatch" class="toast__swatch"></span><span id="hud-toast-text"></span>
+        </div>
+      </div>
+
+      <!-- Main menu -->
+      <section id="screen-menu" class="screen screen--menu" data-screen="menu" aria-labelledby="brand-title">
+        <div class="menu">
+          <header class="brand">
+            <h1 id="brand-title" class="brand__title">MAZE<span>RUN</span></h1>
+            <p class="brand__tag">One maze. Everyone. Every day.</p>
+          </header>
+
+          <article class="card card--daily">
+            <div class="card__head">
+              <span class="eyebrow">Daily challenge</span>
+              <span id="menu-daily-number" class="card__number">#1</span>
+            </div>
+            <p id="menu-daily-date" class="card__date"></p>
+            <dl class="stats">
+              <div>
+                <dt>Your best</dt>
+                <dd id="menu-best">—</dd>
+              </div>
+              <div>
+                <dt>Attempts</dt>
+                <dd id="menu-attempts">0</dd>
+              </div>
+              <div>
+                <dt>Streak</dt>
+                <dd id="menu-streak">0 days</dd>
+              </div>
+            </dl>
+            <button id="btn-play-daily" class="btn btn--primary btn--large" type="button" data-autofocus>
+              Play today's maze
+            </button>
+            <p class="card__note">
+              New maze in <span id="menu-countdown">--:--:--</span> · resets at 00:00 UTC
+            </p>
+          </article>
+
+          <article class="card card--practice">
+            <div class="card__head">
+              <span class="eyebrow">Practice</span>
+              <span class="card__muted">Unlimited mazes · no leaderboard</span>
+            </div>
+            <div class="segmented" role="radiogroup" aria-label="Practice maze size">
+              <button type="button" role="radio" data-size="small" aria-checked="false">Small</button>
+              <button type="button" role="radio" data-size="medium" aria-checked="true">Medium</button>
+              <button type="button" role="radio" data-size="large" aria-checked="false">Large</button>
+            </div>
+            <button id="btn-play-practice" class="btn btn--secondary" type="button">
+              Start practice run
+            </button>
+          </article>
+
+          <nav class="menu-links" aria-label="More">
+            <button type="button" data-open="leaderboard">Leaderboard</button>
+            <button type="button" data-open="howto">How to play</button>
+            <button type="button" data-open="settings">Settings</button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- How to play -->
+      <section
+        id="screen-howto"
+        class="screen screen--panel"
+        data-screen="howto"
+        aria-labelledby="howto-title"
+        hidden
+      >
+        <div class="panel">
+          <h2 id="howto-title" class="panel__title">How to play</h2>
+          <p class="panel__lead">
+            You can see the exit beacon from the start. Finding the way to it is up to you.
+          </p>
+          <div class="howto-grid">
+            <section>
+              <h3>Controls</h3>
+              <ul class="keys">
+                <li>
+                  <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span
+                  >Move
+                </li>
+                <li>
+                  <span><kbd>Mouse</kbd></span
+                  >Look around
+                </li>
+                <li>
+                  <span><kbd>Shift</kbd></span
+                  >Sprint (uses stamina)
+                </li>
+                <li>
+                  <span><kbd>Space</kbd></span
+                  >Jump
+                </li>
+                <li>
+                  <span><kbd>Esc</kbd></span
+                  >Pause
+                </li>
+              </ul>
+            </section>
+            <section>
+              <h3>Rules</h3>
+              <ul class="rules">
+                <li><strong>The clock starts on your first step</strong> and stops at the orange gate.</li>
+                <li><strong>Everyone gets the same maze</strong> each day. Only your best time counts.</li>
+                <li><strong>Path Memory</strong> leaves an amber trail where you have already been.</li>
+                <li>
+                  <strong>Landmarks</strong> mark key junctions with a symbol on the floor and above the
+                  walls.
+                </li>
+                <li><strong>Low walls</strong> let you see over them, but you can't cross them.</li>
+                <li>
+                  The <strong>compass</strong> points roughly toward the exit. It never shows the route.
+                </li>
+              </ul>
+            </section>
+          </div>
+          <button class="btn btn--secondary" type="button" data-back data-autofocus>Back</button>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section
+        id="screen-settings"
+        class="screen screen--panel"
+        data-screen="settings"
+        aria-labelledby="settings-title"
+        hidden
+      >
+        <form class="panel settings" onsubmit="return false;">
+          <h2 id="settings-title" class="panel__title">Settings</h2>
+          <label class="field">
+            <span class="field__label">Player name</span>
+            <input id="set-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
+          </label>
+          <label class="field">
+            <span class="field__label">Mouse sensitivity <output id="set-sensitivity-value"></output></span>
+            <input id="set-sensitivity" type="range" min="0.2" max="3" step="0.05" />
+          </label>
+          <label class="field">
+            <span class="field__label">Field of view <output id="set-fov-value"></output></span>
+            <input id="set-fov" type="range" min="50" max="85" step="1" />
+          </label>
+          <label class="field">
+            <span class="field__label">Volume <output id="set-volume-value"></output></span>
+            <input id="set-volume" type="range" min="0" max="100" step="1" />
+          </label>
+          <label class="field">
+            <span class="field__label">Graphics quality</span>
+            <select id="set-quality">
+              <option value="high">High: sharp shadows, full resolution</option>
+              <option value="medium">Medium: balanced</option>
+              <option value="low">Low: no shadows, fastest</option>
+            </select>
+          </label>
+          <label class="toggle"
+            ><input id="set-invert" type="checkbox" /><span>Invert vertical look</span></label
+          >
+          <label class="toggle"
+            ><input id="set-compass" type="checkbox" /><span>Show exit compass</span></label
+          >
+          <button class="btn btn--secondary" type="button" data-back data-autofocus>Done</button>
+        </form>
+      </section>
+
+      <!-- Leaderboard -->
+      <section
+        id="screen-leaderboard"
+        class="screen screen--panel"
+        data-screen="leaderboard"
+        aria-labelledby="lb-title"
+        hidden
+      >
+        <div class="panel">
+          <span class="eyebrow">Leaderboard</span>
+          <h2 id="lb-title" class="panel__title">Daily</h2>
+          <p id="lb-scope" class="panel__lead"></p>
+          <p id="lb-status" class="lb-status"></p>
+          <ol id="lb-list" class="lb-list"></ol>
+          <button class="btn btn--secondary" type="button" data-back data-autofocus>Back</button>
+        </div>
+      </section>
+
+      <!-- Name prompt -->
+      <section
+        id="screen-name"
+        class="screen screen--panel"
+        data-screen="name"
+        aria-labelledby="name-title"
+        hidden
+      >
+        <form id="name-form" class="panel panel--narrow">
+          <h2 id="name-title" class="panel__title">Pick a runner name</h2>
+          <p class="panel__lead">
+            It appears next to your time on the leaderboard. You can change it in Settings.
+          </p>
+          <input
+            id="name-input"
+            class="text-input"
+            type="text"
+            autocomplete="nickname"
+            spellcheck="false"
+            data-autofocus
+          />
+          <button class="btn btn--primary" type="submit">Enter the maze</button>
+        </form>
+      </section>
+
+      <!-- Pause -->
+      <section
+        id="screen-pause"
+        class="screen screen--panel"
+        data-screen="pause"
+        aria-labelledby="pause-title"
+        hidden
+      >
+        <div class="panel panel--narrow">
+          <h2 id="pause-title" class="panel__title">Paused</h2>
+          <p class="panel__lead">The clock is stopped and the maze is hidden.</p>
+          <div class="stack">
+            <button id="btn-resume" class="btn btn--primary" type="button" data-autofocus>Resume</button>
+            <button id="btn-pause-restart" class="btn btn--secondary" type="button">
+              Restart attempt <kbd>R</kbd>
+            </button>
+            <button id="btn-pause-settings" class="btn btn--secondary" type="button">Settings</button>
+            <button id="btn-pause-quit" class="btn btn--ghost" type="button">Quit to menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section
+        id="screen-results"
+        class="screen screen--panel"
+        data-screen="results"
+        aria-labelledby="res-time"
+        hidden
+      >
+        <div class="panel panel--narrow results">
+          <span id="res-eyebrow" class="eyebrow">Complete</span>
+          <p id="res-time" class="results__time">0:00.00</p>
+          <p id="res-badge" class="results__badge"></p>
+          <p id="res-rank" class="results__rank"></p>
+          <dl class="results__stats">
+            <div>
+              <dt>Distance</dt>
+              <dd id="res-distance">0 m</dd>
+            </div>
+            <div>
+              <dt>Maze explored</dt>
+              <dd id="res-explored">0%</dd>
+            </div>
+            <div>
+              <dt>Backtracks</dt>
+              <dd id="res-revisits">0</dd>
+            </div>
+            <div>
+              <dt>Route efficiency</dt>
+              <dd id="res-efficiency">0%</dd>
+            </div>
+          </dl>
+          <div class="stack">
+            <button id="btn-res-retry" class="btn btn--primary" type="button" data-autofocus>
+              Run it again <kbd>R</kbd>
+            </button>
+            <div class="row">
+              <button id="btn-res-share" class="btn btn--secondary" type="button">Share result</button>
+              <button id="btn-res-leaderboard" class="btn btn--secondary" type="button">Leaderboard</button>
+            </div>
+            <button id="btn-res-menu" class="btn btn--ghost" type="button">Main menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fatal error -->
+      <section id="screen-error" class="screen screen--panel" data-screen="error" hidden>
+        <div class="panel panel--narrow">
+          <h2 class="panel__title">Can't start MAZE RUN</h2>
+          <p id="error-message" class="panel__lead"></p>
+        </div>
+      </section>
+
+      <noscript><p class="noscript">MAZE RUN needs JavaScript to run.</p></noscript>
+    </main>
+  </body>
+</html>
